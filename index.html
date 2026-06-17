@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>코코로그 백업 · 코코포리아 HTML 로그 백업/변환</title>
+  <meta name="description" content="코코포리아(CCFOLIA) HTML 로그를 백업하고 테마/스타일로 변환하는 웹 도구. 입장 링크 불러오기, 프로필 자동 매칭, 탭 병합, 50슬롯 로컬 저장, 12가지 테마.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&family=Noto+Serif+KR:wght@400;600&family=Nanum+Myeongjo:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/themes.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <h1>🍪 코코로그<span>백업</span></h1>
+      <span class="stat" id="stat-info">로그를 불러와 시작하세요</span>
+      <div class="grow"></div>
+      <button class="btn sec sm" id="btn-export-preset">설정 내보내기</button>
+      <button class="btn sec sm" id="btn-import-preset">설정 가져오기</button>
+      <button class="btn sm" id="btn-slots">💾 저장 슬롯 (50)</button>
+      <button class="btn sm" id="btn-export">⬇ HTML 내보내기</button>
+    </header>
+
+    <aside class="sidebar" id="sidebar">
+      <!-- 불러오기 -->
+      <div class="section open" data-sec="load">
+        <h2>1. 로그 불러오기</h2>
+        <div class="body">
+          <div class="tabs">
+            <div class="tab active" data-loadtab="file">📁 파일 업로드(탭별 다중)</div>
+            <div class="tab" data-loadtab="link">🔗 입장용 링크</div>
+          </div>
+
+          <div data-loadpane="file">
+            <div class="dropzone" id="dropzone">
+              여기로 <b>.html</b> 로그 파일을 끌어다 놓거나 클릭<br>
+              <span style="font-size:12px">여러 탭 파일을 한꺼번에 올리면 시간 순으로 자동 병합됩니다</span>
+            </div>
+            <input type="file" id="file-input" accept=".html,.htm,text/html" multiple hidden>
+            <div class="chip-list" id="file-chips"></div>
+          </div>
+
+          <div data-loadpane="link" hidden>
+            <label class="field">코코포리아 입장용 링크 또는 방 ID</label>
+            <input type="text" id="room-input" placeholder="https://ccfolia.com/rooms/XXXXXXXX">
+
+            <label class="field">🔑 인증 토큰 (Pro 계정 · 선택)</label>
+            <textarea id="room-token" placeholder="ccfolia.com 로그인 상태에서 추출한 Firebase ID 토큰을 붙여넣기" style="min-height:48px"></textarea>
+            <details style="margin-top:6px">
+              <summary style="cursor:pointer;color:var(--ui-muted);font-size:12px">토큰 추출 방법 (클릭)</summary>
+              <div class="note">
+                <b>비인증 읽기는 차단(403)될 수 있으나, 로그인한 Pro 계정 토큰으로 인증하면 본인 방을 불러올 수 있습니다.</b><br>
+                1. <b>ccfolia.com</b> 에 로그인한 탭을 엽니다.<br>
+                2. <b>F12 → 콘솔(Console)</b> 에 아래를 붙여넣고 실행합니다.<br>
+                3. 출력된 토큰 전체를 복사해 위 칸에 붙여넣습니다. (토큰은 약 1시간 후 만료)
+                <textarea readonly id="token-snippet" style="margin-top:6px;font-family:monospace;font-size:11px;min-height:96px">var r=indexedDB.open('firebaseLocalStorageDb');r.onsuccess=function(e){var s=e.target.result.transaction('firebaseLocalStorage').objectStore('firebaseLocalStorage').getAll();s.onsuccess=function(){var u=s.result.find(function(x){return x.fbase_key&&x.fbase_key.indexOf('firebase:authUser')===0});console.log(u?u.value.stsTokenManager.accessToken:'로그인 정보를 찾지 못했습니다');}};</textarea>
+                <button class="btn sec sm" id="copy-snippet" type="button" style="margin-top:6px">콘솔 코드 복사</button>
+                <div style="margin-top:6px;color:var(--ui-muted)">⚠️ 토큰은 본인 계정 접근 권한입니다. 신뢰할 수 없는 곳에 공유하지 마세요. 이 토큰은 브라우저에서만 사용되고 서버로 전송되지 않습니다.</div>
+              </div>
+            </details>
+
+            <div class="row" style="margin-top:8px">
+              <button class="btn block" id="btn-load-room">데이터 불러오기</button>
+            </div>
+            <div class="progress" id="room-progress"><i></i></div>
+            <div class="note warn">
+              ⚠️ 토큰 없이 비인증으로 시도하면 차단(403)될 수 있습니다. 실패 시
+              방 설정에서 <b>HTML 로그를 내려받아 파일 업로드</b>를 이용하세요.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 출력 스타일 -->
+      <div class="section open" data-sec="style">
+        <h2>2. 출력 스타일</h2>
+        <div class="body">
+          <div class="row wrap" id="style-pick">
+            <label><input type="radio" name="style" value="timeline" checked> 타임라인</label>
+            <label><input type="radio" name="style" value="compact"> 컴팩트</label>
+            <label><input type="radio" name="style" value="novel"> 소설</label>
+            <label><input type="radio" name="style" value="ccfolia"> 코코포리아</label>
+          </div>
+          <label class="field"><input type="checkbox" id="opt-readable"> 가독성 향상(소설: 들여쓰기/자간)</label>
+          <label class="field"><input type="checkbox" id="opt-images" checked> 프로필 이미지 표시</label>
+          <label class="field" id="sep-wrap" hidden>컴팩트 이름-대사 구분자
+            <input type="text" id="opt-separator" value=" : " maxlength="6"></label>
+        </div>
+      </div>
+
+      <!-- 테마 -->
+      <div class="section open" data-sec="theme">
+        <h2>3. 테마 (12종)</h2>
+        <div class="body"><div class="theme-grid" id="theme-grid"></div></div>
+      </div>
+
+      <!-- 폰트 -->
+      <div class="section" data-sec="font">
+        <h2>4. 폰트 / 크기</h2>
+        <div class="body">
+          <label class="field">글꼴</label>
+          <select id="font-family">
+            <option value='"Noto Sans KR", sans-serif'>Noto Sans KR (고딕)</option>
+            <option value='"Noto Serif KR", serif'>Noto Serif KR (명조)</option>
+            <option value='"Nanum Myeongjo", serif'>나눔명조</option>
+            <option value='system-ui, sans-serif'>시스템 기본</option>
+            <option value="custom">직접 입력(아래 URL/이름)</option>
+          </select>
+          <label class="field">웹폰트 URL (선택)</label>
+          <input type="url" id="font-url" placeholder="https://fonts.googleapis.com/css2?family=...">
+          <input type="text" id="font-name" placeholder="폰트 패밀리 이름" style="margin-top:6px">
+          <label class="field">글자 크기: <span id="font-size-val">15</span>px</label>
+          <input type="range" id="font-size" min="11" max="24" value="15" style="width:100%">
+        </div>
+      </div>
+
+      <!-- 탭 -->
+      <div class="section" data-sec="tabs">
+        <h2>5. 탭 표시 / 색상</h2>
+        <div class="body" id="tab-controls"><p class="note">로그를 먼저 불러오세요.</p></div>
+      </div>
+
+      <!-- 캐릭터 -->
+      <div class="section" data-sec="chars">
+        <h2>6. 캐릭터 (색상·프로필·역할)</h2>
+        <div class="body">
+          <label class="field">나레이터(서술자)로 처리할 화자</label>
+          <select id="narrator-select"><option value="">없음</option></select>
+          <label class="field">잡담(OOC) 탭</label>
+          <select id="ooc-select"><option value="">없음</option></select>
+          <div id="char-controls"><p class="note">로그를 먼저 불러오세요.</p></div>
+        </div>
+      </div>
+
+      <!-- 이미지 품질 -->
+      <div class="section" data-sec="quality">
+        <h2>7. 프로필 이미지 품질</h2>
+        <div class="body">
+          <div class="row wrap" id="quality-pick">
+            <label><input type="radio" name="quality" value="low"> 저용량</label>
+            <label><input type="radio" name="quality" value="mid" checked> 중간</label>
+            <label><input type="radio" name="quality" value="high"> 고화질</label>
+            <label><input type="radio" name="quality" value="original"> 원본</label>
+          </div>
+          <p class="note">이미지를 base64 로 내장하면 원본 링크가 만료되어도 영구 보존됩니다. (WebP 압축)</p>
+        </div>
+      </div>
+
+      <!-- 삽화 -->
+      <div class="section" data-sec="illust">
+        <h2>8. 삽화 / 이미지 삽입</h2>
+        <div class="body">
+          <label class="field">삽입 위치 (해당 메시지 번호 뒤, 0=맨 앞)</label>
+          <input type="number" id="illust-pos" value="0" min="0">
+          <label class="field">이미지 파일 또는 URL</label>
+          <div class="row">
+            <input type="file" id="illust-file" accept="image/*" hidden>
+            <button class="btn sec sm" id="illust-file-btn">파일</button>
+            <input type="url" id="illust-url" placeholder="https://... 이미지 링크">
+          </div>
+          <input type="text" id="illust-cap" placeholder="캡션(선택)" style="margin-top:6px">
+          <button class="btn block sm" id="illust-add" style="margin-top:8px">삽화 추가</button>
+          <div id="illust-list"></div>
+        </div>
+      </div>
+
+      <!-- 제목 -->
+      <div class="section" data-sec="title">
+        <h2>9. 제목 / 분할 저장</h2>
+        <div class="body">
+          <label class="field">제목</label>
+          <input type="text" id="doc-title" placeholder="세션 제목">
+          <label class="field">파일 분할 (0=분할 안함, 메시지 개수 단위)</label>
+          <input type="number" id="split-count" value="0" min="0" step="500">
+        </div>
+      </div>
+    </aside>
+
+    <main class="preview-wrap">
+      <div class="preview-toolbar">
+        <input type="text" id="search" placeholder="🔍 본문/화자 검색" style="max-width:240px">
+        <span class="stat" id="view-count"></span>
+        <div class="grow" style="flex:1"></div>
+        <div class="chip-list" id="tabfilter"></div>
+      </div>
+      <div class="preview-scroll">
+        <div class="preview-inner">
+          <div id="log-root" class="ccl_inWrap">
+            <div class="empty-hint">
+              왼쪽에서 <b>코코포리아 HTML 로그</b>를 업로드하거나 입장 링크를 입력하세요.<br>
+              여러 탭 파일을 동시에 올리면 자동으로 하나의 로그로 병합됩니다.
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- 저장 슬롯 모달 -->
+  <div class="modal-back" id="slots-modal">
+    <div class="modal">
+      <header><h3>💾 저장 슬롯 (최대 50 · 브라우저 로컬 저장)</h3>
+        <button class="btn ghost sm" id="slots-close">닫기</button></header>
+      <div class="content"><div class="slot-grid" id="slot-grid"></div></div>
+    </div>
+  </div>
+
+  <input type="file" id="preset-import-input" accept=".json,application/json" hidden>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
