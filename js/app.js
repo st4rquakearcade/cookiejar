@@ -143,6 +143,15 @@ async function handleFiles(fileList) {
 // ===== 입장 링크 불러오기 =====
 function wireRoomLoad() {
   $('#btn-load-room').addEventListener('click', loadRoom);
+  const copy = $('#copy-snippet');
+  if (copy)
+    copy.addEventListener('click', () => {
+      const ta = $('#token-snippet');
+      navigator.clipboard?.writeText(ta.value).then(
+        () => ((copy.textContent = '복사됨!'), setTimeout(() => (copy.textContent = '콘솔 코드 복사'), 1500)),
+        () => ta.select()
+      );
+    });
 }
 
 async function loadRoom() {
@@ -155,6 +164,7 @@ async function loadRoom() {
     alert('올바른 입장용 링크 또는 방 ID를 입력하세요.\n예: https://ccfolia.com/rooms/XXXXXXXX');
     return;
   }
+  ccfolia.setAuthToken($('#room-token').value); // Pro 인증 토큰(있으면 사용)
   btn.disabled = true;
   prog.classList.add('on');
   bar.style.width = '10%';
@@ -205,7 +215,10 @@ async function loadRoom() {
   } catch (e) {
     console.error(e);
     alert(
-      '입장 링크 불러오기에 실패했습니다.\n코코포리아의 비인증 차단(403)일 수 있습니다.\nHTML 로그를 내려받아 파일 업로드를 이용해 주세요.'
+      '입장 링크 불러오기에 실패했습니다.\n' +
+        '· Pro 계정이면 "인증 토큰"을 추출해 입력하면 본인 방을 불러올 수 있습니다.\n' +
+        '· 토큰이 만료(약 1시간)되었으면 다시 추출해 주세요.\n' +
+        '· 그래도 안 되면 HTML 로그를 내려받아 파일 업로드를 이용해 주세요.'
     );
   } finally {
     btn.disabled = false;

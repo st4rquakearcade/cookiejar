@@ -44,14 +44,29 @@
           <div data-loadpane="link" hidden>
             <label class="field">코코포리아 입장용 링크 또는 방 ID</label>
             <input type="text" id="room-input" placeholder="https://ccfolia.com/rooms/XXXXXXXX">
+
+            <label class="field">🔑 인증 토큰 (Pro 계정 · 선택)</label>
+            <textarea id="room-token" placeholder="ccfolia.com 로그인 상태에서 추출한 Firebase ID 토큰을 붙여넣기" style="min-height:48px"></textarea>
+            <details style="margin-top:6px">
+              <summary style="cursor:pointer;color:var(--ui-muted);font-size:12px">토큰 추출 방법 (클릭)</summary>
+              <div class="note">
+                <b>비인증 읽기는 차단(403)될 수 있으나, 로그인한 Pro 계정 토큰으로 인증하면 본인 방을 불러올 수 있습니다.</b><br>
+                1. <b>ccfolia.com</b> 에 로그인한 탭을 엽니다.<br>
+                2. <b>F12 → 콘솔(Console)</b> 에 아래를 붙여넣고 실행합니다.<br>
+                3. 출력된 토큰 전체를 복사해 위 칸에 붙여넣습니다. (토큰은 약 1시간 후 만료)
+                <textarea readonly id="token-snippet" style="margin-top:6px;font-family:monospace;font-size:11px;min-height:96px">var r=indexedDB.open('firebaseLocalStorageDb');r.onsuccess=function(e){var s=e.target.result.transaction('firebaseLocalStorage').objectStore('firebaseLocalStorage').getAll();s.onsuccess=function(){var u=s.result.find(function(x){return x.fbase_key&&x.fbase_key.indexOf('firebase:authUser')===0});console.log(u?u.value.stsTokenManager.accessToken:'로그인 정보를 찾지 못했습니다');}};</textarea>
+                <button class="btn sec sm" id="copy-snippet" type="button" style="margin-top:6px">콘솔 코드 복사</button>
+                <div style="margin-top:6px;color:var(--ui-muted)">⚠️ 토큰은 본인 계정 접근 권한입니다. 신뢰할 수 없는 곳에 공유하지 마세요. 이 토큰은 브라우저에서만 사용되고 서버로 전송되지 않습니다.</div>
+              </div>
+            </details>
+
             <div class="row" style="margin-top:8px">
               <button class="btn block" id="btn-load-room">데이터 불러오기</button>
             </div>
             <div class="progress" id="room-progress"><i></i></div>
             <div class="note warn">
-              ⚠️ 코코포리아가 비인증 읽기를 차단(403)하면 링크 불러오기가 실패할 수 있습니다.
-              그 경우 방 설정에서 <b>HTML 로그를 내려받아 파일 업로드</b>를 이용하세요.
-              (공개 CORS 프록시로 우회를 시도하지만 보장되지 않습니다.)
+              ⚠️ 토큰 없이 비인증으로 시도하면 차단(403)될 수 있습니다. 실패 시
+              방 설정에서 <b>HTML 로그를 내려받아 파일 업로드</b>를 이용하세요.
             </div>
           </div>
         </div>

@@ -8,12 +8,18 @@
 const FIRESTORE =
   'https://firestore.googleapis.com/v1/projects/ccfolia-160aa/databases/(default)/documents/rooms/';
 
-// CORS / 403 우회용 공개 프록시 (직접 호출 실패 시 순서대로 재시도)
+// CORS / 403 우회용 공개 프록시 (비인증 직접 호출 실패 시 순서대로 재시도)
 const PROXIES = [
   (u) => u, // 1) 직접 호출
   (u) => 'https://corsproxy.io/?url=' + encodeURIComponent(u),
   (u) => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
 ];
+
+// 로그인(Pro) 계정의 Firebase ID 토큰. 설정 시 인증 요청으로 본인 방 데이터에 접근한다.
+let authToken = '';
+export function setAuthToken(token) {
+  authToken = (token || '').trim();
+}
 
 // 입장용 링크 / 방 ID 문자열에서 방 ID만 추출
 export function parseRoomId(input) {
@@ -27,16 +33,22 @@ export function parseRoomId(input) {
 }
 
 async function fetchJson(url) {
+  // 시도 순서: (토큰 있으면) 인증 직접 호출 → access_token 쿼리 → 공개 프록시들
+  const attempts = [];
+  if (authToken) {
+    attempts.push(() => fetch(url, { headers: { Authorization: 'Bearer ' + authToken } }));
+    attempts.push(() =>
+      fetch(url + (url.includes('?') ? '&' : '?') + 'access_token=' + encodeURIComponent(authToken))
+    );
+  }
+  for (const wrap of PROXIES) attempts.push(() => fetch(wrap(url)));
+
   let lastErr;
-  for (const wrap of PROXIES) {
+  for (const go of attempts) {
     try {
-      const res = await fetch(wrap(url));
-      if (!res.ok) {
-        lastErr = new Error(`HTTP ${res.status}`);
-        if (res.status === 403) continue; // 다음 프록시 시도
-        continue;
-      }
-      return await res.json();
+      const res = await go();
+      if (res.ok) return await res.json();
+      lastErr = new Error(`HTTP ${res.status}`);
     } catch (e) {
       lastErr = e;
     }

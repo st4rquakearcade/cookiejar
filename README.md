@@ -7,7 +7,12 @@
 
 1. **입장용 링크만으로 모든 탭 확인 (1만건+)**
    `https://ccfolia.com/rooms/XXXX` 링크(또는 방 ID)를 입력하면 Firestore REST API로 모든 탭의 메시지·캐릭터를 페이지 단위(300건)로 수집합니다. 1만건 이상도 `content-visibility` 기반 점진 렌더로 부드럽게 표시합니다.
-   > ⚠️ 2026년 들어 코코포리아가 비인증 읽기를 차단(403)하는 경우가 있어 링크 불러오기가 실패할 수 있습니다. 이때는 **HTML 로그 파일 업로드**를 사용하세요. (공개 CORS 프록시로 우회를 시도하지만 보장되지 않습니다.)
+   > ⚠️ 코코포리아는 비인증 읽기를 차단(403)할 수 있습니다. **로그인한 Pro 계정의 Firebase 인증 토큰(ID Token)** 을 입력하면 본인 방 데이터를 불러올 수 있습니다(링크 영역의 "토큰 추출 방법" 참고). 토큰이 없거나 만료된 경우엔 **HTML 로그 파일 업로드**를 사용하세요.
+
+   **인증 토큰 추출 (Pro 계정):** `ccfolia.com` 로그인 탭에서 F12 콘솔에 아래를 실행해 출력된 토큰을 복사해 붙여넣습니다(약 1시간 후 만료, 브라우저에서만 사용·서버 미전송).
+   ```js
+   var r=indexedDB.open('firebaseLocalStorageDb');r.onsuccess=function(e){var s=e.target.result.transaction('firebaseLocalStorage').objectStore('firebaseLocalStorage').getAll();s.onsuccess=function(){var u=s.result.find(function(x){return x.fbase_key&&x.fbase_key.indexOf('firebase:authUser')===0});console.log(u?u.value.stsTokenManager.accessToken:'로그인 정보를 찾지 못했습니다');}};
+   ```
 
 2. **프로필 사진 자동 매칭**
    메시지에 포함된 표정/아이콘 이미지를 화자별로 집계해 가장 많이 쓰인 이미지를 대표 프로필로 자동 지정합니다. 캐릭터 목록의 아이콘으로 보완하고, 수동 업로드로 덮어쓸 수 있습니다.
